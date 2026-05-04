@@ -71,5 +71,38 @@ Format per iteration:
 
 ---
 
+## Iter 04 — 2026-05-04T11:35Z
+
+**Best so far:** 395.7691 ms (commit f280585)
+**Hypothesis tested:** C03 (profile workload) — research-only, no code changes
+**Agents:** 1 (per user override)
+
+### Results
+- **C03**: research iteration. Agent's reported `metric_ms` was 514 ms — INFLATED by ~6 unrelated CPU-bound processes on the host (load avg 18 on 8-core); discarded as measurement noise since no code changed. Build + correctness gates passed. **Big finding: cProfile is BLIND to PyBoy's hot path** (Cython `cdef nogil` functions don't appear as Python frames; cProfile reports `2 function calls in 0.000s` for a 600-tick run that takes 80 ms wall). This explains why iter 1-3 were guessing.
+- Agent pivoted to Apple Instruments `xctrace record --template "CPU Profiler"` at 1 kHz, with `GITHUB_ACTIONS=1` set during build to skip the `-s` strip flag (setup.py:69) so symbols survive. 24,340 samples over 11 s; 1,420 (5.8%) inside `PyBoy.tick()`.
+
+### Top hot leaf functions in tick chain
+| Rank | Function | % leaf |
+|---|---|---|
+| 1 | `Motherboard.getitem` (mb.pyx) | 13.4 |
+| 2 | `LCD.tick` (lcd.pyx) | 11.8 |
+| 3 | `opcodes.execute_opcode` dispatch (opcodes.py:5591) | 10.9 |
+| 4 | `Motherboard.getitem_io_ports` | 4.5 |
+| 5 | `Motherboard.setitem` | 4.2 |
+| 6 | `Sound.tick` | 3.5 |
+| 7 | `CPU.fetch_and_execute` | 3.2 (but 64% inclusive) |
+
+Module breakdown: opcodes 33.6%, mb 27.0%, lcd 17.9%, sound 8.7%, cpu 5.0%, timer 2.0%, GIL/libpython 3.0%.
+
+**Winner:** none (research iteration — no code changes)
+**Action:** Wrote full profile to `autoresearch/profile_iter4.md`. Added 7 new data-driven hypotheses to `ideas.md`: **MB01** (memory-bus page dispatch table — top priority), **O01b** (opcode dispatch table), **MB02** (inline I/O port fast-paths), **L01b** (LCD.tick refactor — distinct from invalidated L01), **S01b** (vectorize sound channel ticks), **G01** (GIL fast-path), **C02b** (CB-prefix integration).
+
+**Notes:**
+1. **cProfile is the wrong tool for PyBoy.** Future profile iterations must use xctrace or perf. Future iterations should NOT re-run cProfile-based C03.
+2. **Iter 5 should target MB01** — it's the #1 leaf hot function at 13.4% and the change (16-entry page-indexed dispatch table for `Motherboard.getitem`/`setitem`) is mechanical and surgical. Highest single-function payoff.
+3. Memory bus dominance was completely missed by iter 1-3 hypotheses. The "compile flags help" / "attribute caching helps" priors were wrong because the bottleneck isn't anywhere those touch.
+
+---
+
 
 
