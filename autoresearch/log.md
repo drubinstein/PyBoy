@@ -138,3 +138,29 @@ cpu_instrs/instr_timing/06-ld_r_r got the biggest wins — these ROMs exercise t
 
 ---
 
+## Iter 06 — 2026-05-04T12:38Z — INCONCLUSIVE (loaded machine)
+
+**Best so far:** 353.84 ms (commit 703b8f7) — unchanged
+**Hypothesis tested:** O01b (opcode dispatch via Cython function-pointer table)
+**Agents:** 1
+
+### Results
+- **O01b** implementation: build PASS, correctness PASS (18 passed/17 skipped/1 xfailed/1 xpassed). Diff: opcodes_gen.py +55, regenerated opcodes.py and opcodes.pxd. Cython accepted `cdef uint8_t (*OPCODE_TABLE[512])(cpu.CPU, uint16_t) noexcept nogil` and unified-signature handlers. `_populate_opcode_table()` called at module init.
+- **VERIFICATION FAILED due to system load** (load avg 17-29 throughout iteration). Same-session A/B on the merged tree:
+  - Without O01b: median 421.62 ms (rounds: 418, 410, 459, 431, 421)
+  - With O01b run 1: median 402.06 ms (rounds: 361, 420, 402, 411, 399)
+  - With O01b run 2: median 427.42 ms (rounds: 427, 426, 423, 437, 430)
+- Round-to-round variance up to 100 ms. Cannot reliably distinguish a 5% effect at this noise level.
+- Both conditions sat at 400-430 ms abs vs locked best 353.84 ms — cannot demonstrate ≥2% improvement against the absolute reference.
+
+**Winner:** none (inconclusive — REJECTED but not invalidated)
+**Action:** Reverted patch via `git reset --hard HEAD~1`. Saved patch as `autoresearch/o01b_pending.patch` for clean re-test in a future iteration.
+
+### Notes
+1. **Same trap as iter 2** (parallel agents corrupted L01 measurement). The lesson is reinforced: when load is high, locked-metric absolute numbers AND same-session A/B are unreliable. The 2% noise floor exists for exactly this reason.
+2. The O01b implementation itself is sound — passes correctness, builds cleanly, signatures are unified across all 512 opcodes. The signal MIGHT be a real ~5% win when verified on a clean machine.
+3. **Iter 7 plan**: Either (a) re-test O01b when load drops by re-applying `autoresearch/o01b_pending.patch`, or (b) test L01b (LCD.tick refactor — 11.8% leaf) which is independent of opcode dispatch and might be more amenable.
+4. Future iterations should **check `uptime` load average** before benchmarking and either skip the iteration or use `nice -n 19` if load > 5.
+
+---
+
