@@ -1,0 +1,23 @@
+{
+  "baseline_ms": 395.7691,
+  "best_ms": 395.7691,
+  "best_commit": "047de2f",
+  "started_at": "2026-05-04T00:26:16.808576+00:00",
+  "started_at_epoch": 1777854376.808684,
+  "iterations": 0,
+  "last_iter_at": null,
+  "completed_at": null,
+  "noise_floor_pct": 2.0,
+  "budget_hours": 24,
+  "baseline_per_rom_ms": {
+    "default_rom": 76.42,
+    "blargg_cpu_instrs": 112.97,
+    "blargg_instr_timing": 67.09,
+    "blargg_06_ld_r_r": 94.82,
+    "dmg_acid2": 47.51
+  },
+  "venv_python": ".venv/bin/python",
+  "rebuild_command": "PY=.venv/bin/python make build_pyboy",
+  "benchmark_command": ".venv/bin/python autoresearch/run_benchmark.py --rounds 5 --warmup 1 --ticks 600",
+  "correctness_command": "PATH=\".venv/bin:$PATH\" bash autoresearch/correctness_gate.sh"
+}

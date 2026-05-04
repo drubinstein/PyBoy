@@ -39,12 +39,27 @@ Each agent's prompt MUST contain (write it explicitly, don't reference this file
 1. **Goal**: Make PyBoy faster on the locked benchmark. Implement the hypothesis verbatim.
 2. **Hypothesis text** (paste from `ideas.md`).
 3. **Mutable scope**: `pyboy/core/**` (cpu, lcd, mb, opcodes, ram, sound, timer, plus `.pxd`), `pyboy/utils.py` if directly hot, `setup.py` build flags. **Off-limits**: `tests/**`, `pyboy/api/**`, public surface of `pyboy/pyboy.py`, `autoresearch/**`.
-4. **Steps the agent must run**:
-   - `make clean && CFLAGS='-w -DCYTHON_WITHOUT_ASSERTIONS' python setup.py build_ext -j $(getconf _NPROCESSORS_ONLN) --inplace`
-   - `bash autoresearch/correctness_gate.sh` — must exit 0
-   - `python autoresearch/run_benchmark.py --rounds 5 --warmup 1 --json /tmp/result.json` — capture last-line `METRIC_MS=...`
-   - `git diff --stat` for the summary
+4. **Environment** (every worktree starts without compiled `.so` files — they are gitignored, not copied by `git worktree add`):
+   - The venv lives at `/Users/rubark/github/drubinstein/PyBoy/.venv` (in the original repo, not the worktree). The agent uses the absolute path `/Users/rubark/github/drubinstein/PyBoy/.venv/bin/python`.
+   - The agent's CWD is the worktree root (e.g. `/tmp/pyboy-experiments/iter-NN-XXX/`).
+   - The local `pyboy` import is resolved via `sys.path` manipulation inside `run_benchmark.py` (it inserts the worktree root) — no `PYTHONPATH` needed for the benchmark. For pytest the agent should `cd` into the worktree root first.
+5. **Steps the agent must run** (working directory = worktree root):
+
+   ```bash
+   VENV=/Users/rubark/github/drubinstein/PyBoy/.venv
+   find pyboy -name '*.so' -delete
+   $VENV/bin/python setup.py build_ext -j "$(getconf _NPROCESSORS_ONLN)" --inplace 2>&1 | tail -50
+   PATH=$VENV/bin:$PATH bash autoresearch/correctness_gate.sh
+   $VENV/bin/python autoresearch/run_benchmark.py --rounds 5 --warmup 1 --ticks 600 --json /tmp/result.json | tee /tmp/run.log
+   tail -1 /tmp/run.log   # the METRIC_MS=... line
+   git diff --stat <branch_base>..HEAD
+   git rev-parse HEAD
+   ```
+
+   - `<branch_base>` = the SHA of `autoresearch/speed` at iteration start (the orchestrator passes it into the agent's prompt).
+   - If the hypothesis changes compile flags, the agent prepends `CFLAGS='...'` to the build command.
    - If build OR correctness gate fails, report failure with the failing command's last 30 lines of stderr.
+   - Time budget: 25 minutes — kill the build at 25min and report partial.
 5. **Output format** (the agent's final message MUST be a single fenced JSON block):
    ```json
    {

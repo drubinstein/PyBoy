@@ -29,6 +29,8 @@ from pathlib import Path
 from zipfile import ZipFile
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 ROMS_DIR = REPO_ROOT / "test_roms"
 BLARGG_DIR = ROMS_DIR / "blargg"
 ACID_PATH = ROMS_DIR / "dmg_acid2.gb"

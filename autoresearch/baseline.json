@@ -1,0 +1,57 @@
+{
+  "ticks_per_rom": 600,
+  "rounds": 5,
+  "warmup": 1,
+  "totals_ms": [
+    378.82558442652225,
+    431.6636244766414,
+    389.52491572126746,
+    398.28946022316813,
+    395.7690820097923
+  ],
+  "median_total_ms": 395.7690820097923,
+  "mean_per_rom_ms": {
+    "default_rom": 76.42137492075562,
+    "blargg_cpu_instrs": 112.96860836446285,
+    "blargg_instr_timing": 67.08565829321742,
+    "blargg_06_ld_r_r": 94.82452515512705,
+    "dmg_acid2": 47.51436663791537
+  },
+  "rounds_per_rom_ms": [
+    {
+      "default_rom": 65.60491677373648,
+      "blargg_cpu_instrs": 110.7716248370707,
+      "blargg_instr_timing": 70.00029226765037,
+      "blargg_06_ld_r_r": 86.06991730630398,
+      "dmg_acid2": 46.37883324176073
+    },
+    {
+      "default_rom": 79.79837479069829,
+      "blargg_cpu_instrs": 128.3844169229269,
+      "blargg_instr_timing": 71.51312474161386,
+      "blargg_06_ld_r_r": 98.87420805171132,
+      "dmg_acid2": 53.09349996969104
+    },
+    {
+      "default_rom": 80.65691590309143,
+      "blargg_cpu_instrs": 100.81937490031123,
+      "blargg_instr_timing": 61.288582626730204,
+      "blargg_06_ld_r_r": 100.95979226753116,
+      "dmg_acid2": 45.80025002360344
+    },
+    {
+      "default_rom": 80.07233403623104,
+      "blargg_cpu_instrs": 113.98266721516848,
+      "blargg_instr_timing": 61.06416694819927,
+      "blargg_06_ld_r_r": 96.83900000527501,
+      "dmg_acid2": 46.331292018294334
+    },
+    {
+      "default_rom": 75.97433310002089,
+      "blargg_cpu_instrs": 110.88495794683695,
+      "blargg_instr_timing": 71.5621248818934,
+      "blargg_06_ld_r_r": 91.37970814481378,
+      "dmg_acid2": 45.96795793622732
+    }
+  ]
+}
