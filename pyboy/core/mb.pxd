@@ -67,8 +67,10 @@ cdef class Motherboard:
 
     cdef void switch_speed(self) noexcept nogil
 
+    @cython.locals(page=cython.int, bank=cython.int, bank_offset=cython.int)
     cdef uint8_t getitem(self, uint16_t) noexcept nogil
     @final
+    @cython.locals(page=cython.int, bank=cython.int, bank_offset=cython.int)
     cdef void setitem(self, uint16_t, uint8_t) noexcept nogil
     cdef uint8_t getitem_io_ports(self, uint16_t) noexcept nogil
     cdef void setitem_io_ports(self, uint16_t, uint8_t) noexcept nogil

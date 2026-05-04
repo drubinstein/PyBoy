@@ -390,38 +390,48 @@ class Motherboard:
     # MemoryManager
     #
     def getitem(self, i):
-        if 0x0000 <= i < 0x4000:  # 16kB ROM bank #0
+        # Page-indexed dispatch on the high nibble of the address.
+        # Cython compiles dense `if page == k` chains to a C switch, which
+        # clang turns into a jump table. See hypothesis MB01.
+        page = i >> 12
+        if page == 0x0 or page == 0x1 or page == 0x2 or page == 0x3:  # 16kB ROM bank #0
             if self.bootrom_enabled and (i <= 0xFF or (self.bootrom.cgb and 0x200 <= i < 0x900)):
                 return self.bootrom.bootrom[i]
             else:
                 return self.cartridge.rombanks[self.cartridge.rombank_selected_low, i]
-        elif 0x4000 <= i < 0x8000:  # 16kB switchable ROM bank
+        elif page == 0x4 or page == 0x5 or page == 0x6 or page == 0x7:  # 16kB switchable ROM bank
             return self.cartridge.rombanks[self.cartridge.rombank_selected, i - 0x4000]
-        elif 0x8000 <= i < 0xA000:  # 8kB Video RAM
+        elif page == 0x8 or page == 0x9:  # 8kB Video RAM
             if not self.cgb or self.lcd.vbk.active_bank == 0:
                 return self.lcd.VRAM0[i - 0x8000]
             else:
                 return self.lcd.VRAM1[i - 0x8000]
-        elif 0xA000 <= i < 0xC000:  # 8kB switchable RAM bank
+        elif page == 0xA or page == 0xB:  # 8kB switchable RAM bank
             return self.cartridge.getitem(i)
-        elif 0xC000 <= i < 0xE000:  # 8kB Internal RAM
+        elif page == 0xC:  # 8kB Internal RAM (low half)
+            return self.ram.internal_ram0[i - 0xC000]
+        elif page == 0xD:  # 8kB Internal RAM (CGB-banked half)
             bank_offset = 0
-            if self.cgb and 0xD000 <= i:
+            if self.cgb:
                 # Find which bank to read from at wram_select
                 bank = self.wram_select
                 if bank == 0x0:
                     bank = 0x01
                 bank_offset = (bank - 1) * 0x1000
             return self.ram.internal_ram0[i - 0xC000 + bank_offset]
-        elif 0xE000 <= i < 0xFE00:  # Echo of 8kB Internal RAM
+        elif page == 0xE:  # Echo of 8kB Internal RAM
             # Redirect to internal RAM
             return self.getitem(i - 0x2000)
-        elif 0xFE00 <= i < 0xFEA0:  # Sprite Attribute Memory (OAM)
-            return self.lcd.OAM[i - 0xFE00]
-        elif 0xFEA0 <= i < 0xFF00:  # Empty but unusable for I/O
-            return self.ram.non_io_internal_ram0[i - 0xFEA0]
-        else:
-            return self.getitem_io_ports(i)
+        elif page == 0xF:  # Mixed: echo / OAM / unusable / I/O / IE
+            if i < 0xFE00:  # Echo of 8kB Internal RAM (0xF000-0xFDFF)
+                return self.getitem(i - 0x2000)
+            elif i < 0xFEA0:  # Sprite Attribute Memory (OAM)
+                return self.lcd.OAM[i - 0xFE00]
+            elif i < 0xFF00:  # Empty but unusable for I/O
+                return self.ram.non_io_internal_ram0[i - 0xFEA0]
+            else:
+                return self.getitem_io_ports(i)
+        return 0
 
     def getitem_io_ports(self, i):
         if 0xFF00 <= i < 0xFF4C:  # I/O ports
@@ -534,15 +544,18 @@ class Motherboard:
             return self.cpu.interrupts_enabled_register
 
     def setitem(self, i, value):
-        if 0x0000 <= i < 0x4000:  # 16kB ROM bank #0
+        # Page-indexed dispatch on the high nibble of the address.
+        # See hypothesis MB01.
+        page = i >> 12
+        if page == 0x0 or page == 0x1 or page == 0x2 or page == 0x3:  # 16kB ROM bank #0
             # Doesn't change the data. This is for MBC commands
             self.cartridge.setitem(i, value)
             self.cpu.bail = True
-        elif 0x4000 <= i < 0x8000:  # 16kB switchable ROM bank
+        elif page == 0x4 or page == 0x5 or page == 0x6 or page == 0x7:  # 16kB switchable ROM bank
             # Doesn't change the data. This is for MBC commands
             self.cartridge.setitem(i, value)
             self.cpu.bail = True
-        elif 0x8000 <= i < 0xA000:  # 8kB Video RAM
+        elif page == 0x8 or page == 0x9:  # 8kB Video RAM
             if not self.cgb or self.lcd.vbk.active_bank == 0:
                 self.lcd.VRAM0[i - 0x8000] = value
                 if i < 0x9800:  # Is within tile data -- not tile maps
@@ -553,25 +566,30 @@ class Motherboard:
                 if i < 0x9800:  # Is within tile data -- not tile maps
                     # Mask out the byte of the tile
                     self.lcd.renderer.invalidate_tile(((i & 0xFFF0) - 0x8000) // 16, 1)
-        elif 0xA000 <= i < 0xC000:  # 8kB switchable RAM bank
+        elif page == 0xA or page == 0xB:  # 8kB switchable RAM bank
             self.cartridge.setitem(i, value)
-        elif 0xC000 <= i < 0xE000:  # 8kB Internal RAM
+        elif page == 0xC:  # 8kB Internal RAM (low half)
+            self.ram.internal_ram0[i - 0xC000] = value
+        elif page == 0xD:  # 8kB Internal RAM (CGB-banked half)
             bank_offset = 0
-            if self.cgb and 0xD000 <= i:
+            if self.cgb:
                 # Find which bank to read from at wram_select
                 bank = self.wram_select
                 if bank == 0x0:
                     bank = 0x01
                 bank_offset = (bank - 1) * 0x1000
             self.ram.internal_ram0[i - 0xC000 + bank_offset] = value
-        elif 0xE000 <= i < 0xFE00:  # Echo of 8kB Internal RAM
+        elif page == 0xE:  # Echo of 8kB Internal RAM
             self.setitem(i - 0x2000, value)  # Redirect to internal RAM
-        elif 0xFE00 <= i < 0xFEA0:  # Sprite Attribute Memory (OAM)
-            self.lcd.OAM[i - 0xFE00] = value
-        elif 0xFEA0 <= i < 0xFF00:  # Empty but unusable for I/O
-            self.ram.non_io_internal_ram0[i - 0xFEA0] = value
-        else:
-            self.setitem_io_ports(i, value)
+        elif page == 0xF:  # Mixed: echo / OAM / unusable / I/O / IE
+            if i < 0xFE00:  # Echo of 8kB Internal RAM (0xF000-0xFDFF)
+                self.setitem(i - 0x2000, value)
+            elif i < 0xFEA0:  # Sprite Attribute Memory (OAM)
+                self.lcd.OAM[i - 0xFE00] = value
+            elif i < 0xFF00:  # Empty but unusable for I/O
+                self.ram.non_io_internal_ram0[i - 0xFEA0] = value
+            else:
+                self.setitem_io_ports(i, value)
 
     def setitem_io_ports(self, i, value):
         if 0xFF00 <= i < 0xFF4C:  # I/O ports
