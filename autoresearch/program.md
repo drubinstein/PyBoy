@@ -115,6 +115,16 @@ If no winner:
 - Append iteration entry to `log.md` listing all attempts and metrics.
 - Commit the state/ideas/log updates as above.
 
+## Push to fork after every commit
+
+After committing the iteration wrap-up (winner OR no-winner), push to the user's fork:
+
+```bash
+git push drubinstein autoresearch/speed
+```
+
+The `drubinstein` remote (`git@github.com:drubinstein/PyBoy.git`) is configured. Push every iteration so progress is visible on GitHub without waiting for the 24-hour budget. Do NOT push to `origin` (upstream Baekalfen/PyBoy). Never force-push.
+
 ## Worktree cleanup
 
 After the iteration:
