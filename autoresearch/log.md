@@ -36,3 +36,23 @@ Format per iteration:
 
 ---
 
+## Iter 02 — 2026-05-04T10:50Z
+
+**Best so far:** 395.7691 ms (commit f280585)
+**Hypotheses tested this iteration:** C01b, C01c, F01, L01 (4-parallel — too many)
+
+### Results
+- **C01b** (`-march=native` alone, no other flags): 583.26 ms (+47.4%) — even isolated, regresses. Killing C01-family compile-flag ideas.
+- **C01c** (`-flto`): 830.80 ms (+110%). Diagnosis: each Cython `.so` is a single translation unit, so LTO has no cross-TU inlining to do — pure overhead.
+- **F01** (cache `self.cpu`/`self.lcd` in cdef locals inside `mb.tick`): premise INVALIDATED. Inspection of generated C confirmed Cython already compiles `self.X` to direct C struct field access (`__pyx_v_self->cpu->...`) in nogil context. Cython refused Python ext-type locals in nogil; only path was wrapping the loop in `with cython.gil:` which regressed to 466 ms. No win available here.
+- **L01** (LCD per-pixel invariant hoisting): real implementation work (119-line `lcd.py` + 65-line `lcd.pxd` change), correctness gate passed. **Metric corrupted by parallel-build contention**: agent measured local "baseline" at 589 ms (vs locked 395.77 ms reference), same-session A/B implied ~6-8% improvement but absolute number not comparable.
+
+**Winner:** none (no clean ≥2% win)
+**Action:** no commit; **drop parallelism from 4 → 1-2 next iter**; re-run L01 in isolation
+**Notes:** Two big lessons:
+1. Compile-flag space (`-march=native`, `-flto`, presumably also `-funroll-loops`, `-ffast-math`) is uniformly bad on this Apple Silicon clang + Cython combo. Stop trying compile flags.
+2. **4-way parallel agent dispatch is too aggressive** — Cython rebuilds use all CPU cores, contention extends benchmark wall-clock and corrupts the locked metric. Going forward: max 2 agents, prefer 1 for benchmark-sensitive hypotheses.
+
+---
+
+

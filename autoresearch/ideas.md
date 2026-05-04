@@ -7,8 +7,8 @@ outcomes. Update the **Status** column after each test.
 | ID  | Hypothesis (one mutable target ideal) | Expected Payoff | Risk | Status |
 | --- | --- | --- | --- | --- |
 | C01 | Add `-march=native -funroll-loops -ffast-math` to `setup.py` `extra_compile_args` (on top of `-O3`) | high | breaks portability of wheels | TRIED iter 1 — REGRESSION 660.55ms (+66.9%); -ffast-math + -funroll-loops hurt; isolate `-march=native` alone next |
-| C01b | Just `-march=native` alone (no `-funroll-loops`, no `-ffast-math`) appended to cflags | high | none | unexplored |
-| C01c | Just `-flto` (link-time optimization) appended to cflags + extra_link_args | medium | longer build | unexplored |
+| C01b | Just `-march=native` alone (no `-funroll-loops`, no `-ffast-math`) appended to cflags | high | none | TRIED iter 2 — REGRESSION 583.26ms (+47.4%); -march=native alone still hurts on Apple Silicon clang |
+| C01c | Just `-flto` (link-time optimization) appended to cflags + extra_link_args | medium | longer build | TRIED iter 2 — REGRESSION 830.80ms (+110%); each Cython .so is single TU so LTO has nothing to inline cross-TU and adds overhead |
 | C02 | Add `cython: boundscheck=False, wraparound=False, cdivision=True, initializedcheck=False, language_level=3` directives at top of all `.py` files in `pyboy/core/` that compile to Cython | high | masks real bugs if added blindly — verify each file individually | already-applied-globally (setup.py compiler_directives covers all of these); only worth file-level overrides for new directives |
 | C03 | Profile with `cProfile` on `default_rom` + `cpu_instrs` for one round of the benchmark, dump top 30 functions, target the hottest with subsequent iterations | research | none | unexplored |
 | O01 | In `cpu.py`, replace per-opcode dispatch with a precomputed C function-pointer table (or Cython `cdef` opcode handlers + indexed array) — current dispatch is via Python opcode lookup | high | requires touching `opcodes_gen.py` | unexplored |
@@ -24,7 +24,8 @@ outcomes. Update the **Status** column after each test.
 | I02 | Add `@cython.cfunc` / `cpdef` annotations on hot helper methods in `cpu.py` that are currently `def` | medium | none | unexplored |
 | B01 | Try LLVM/Clang via `CC=clang CXX=clang++` for the Cython build (vs. system gcc) | low | none | unexplored |
 | P01 | Profile-guided optimization (PGO): two-stage build, train on benchmark, recompile with `-fprofile-use` | high | complex; only tractable if base build pipeline cooperates | unexplored |
-| F01 | Find and eliminate Python attribute access (`self.x`) that should be local in the per-tick loops | medium | none | unexplored |
+| F01 | Find and eliminate Python attribute access (`self.x`) that should be local in the per-tick loops | medium | none | INVALIDATED iter 2 — Cython already compiles `self.X` to direct C struct field access in nogil context (verified by reading generated C); Python locals for ext types disallowed in nogil; no win possible here |
+| L01 | LCD per-pixel inner-loop invariant hoisting (palette base, scroll regs, sprite-flag tests) | medium-high | dmg_acid2 sensitive | TRIED iter 2 ATTEMPTED but METRIC CONTAMINATED by 4-way parallel build contention (agent's local baseline 589ms vs reference 395.77); same-session A/B suggested ~6-8% improvement; **re-run in isolation iter 3** |
 | F02 | Replace any `dict` lookups in hot paths with C arrays | low-medium | none | unexplored |
 
 ## Tried (chronological)
