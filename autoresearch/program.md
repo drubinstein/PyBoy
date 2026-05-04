@@ -16,7 +16,7 @@ isolated git worktrees to implement and benchmark them, then merge the winner
 2. `git checkout autoresearch/speed`
 3. Read `autoresearch/state.json`. Compute `now - started_at`. **If ≥ 24 hours, write a final summary block to `autoresearch/log.md`, set `state.json#completed_at`, and exit without spawning agents.**
 4. Read `autoresearch/log.md` (last 10 entries) and `autoresearch/ideas.md` (full).
-5. Decide how many parallel hypotheses to test this iteration: 1–4. Default 3. Reduce to 2 if the prior iteration ran long, or 4 if recent iterations were quick.
+5. **Dispatch exactly ONE agent per iteration.** User override (post iter 2): parallel agents cause Cython-rebuild CPU contention that corrupts the locked benchmark metric. Always 1 agent, never 2+. Pick the single highest-value unexplored hypothesis. (The cron fires every 30 minutes, so other hypotheses get their own future iterations.)
 
 ## Hypothesis selection
 

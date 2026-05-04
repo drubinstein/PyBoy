@@ -55,4 +55,21 @@ Format per iteration:
 
 ---
 
+## Iter 03 — 2026-05-04T11:05Z
+
+**Best so far:** 395.7691 ms (commit f280585)
+**Hypotheses tested:** L01 only (1 agent, isolated)
+**User override applied:** "only ever do 1 agent at a time now" → program.md updated to enforce single-agent iterations
+
+### Results
+- **L01 re-run** (LCD per-pixel invariant hoisting, in isolation): clean machine confirmed (`baseline_check_ms` = 395.69 ms, within 0.02% of locked reference). L01 measurement: **430.78 ms (+8.85% regression)**. Iter 2's apparent +6-8% improvement was indeed contention noise.
+- Diagnosis: nogil functions can't take Python-object locals (palette objects etc.) — only scalar invariants could be hoisted, and those added register pressure with no benefit. Cython already compiles typed `cdef class` member access to direct C struct field reads, so manual hoisting was redundant.
+
+**Winner:** none
+**Action:** L01 marked INVALIDATED in ideas.md; program.md changed to enforce 1 agent per iteration
+**Notes:** Three of the seemingly-obvious wins (compile flags, attribute caching, invariant hoisting) are now confirmed *non-viable* on this codebase because Cython's existing config + nogil discipline already captures most. **Next iter must run profiling (C03)** to find where time is actually spent — we're guessing without it.
+
+---
+
+
 

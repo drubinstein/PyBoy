@@ -25,7 +25,7 @@ outcomes. Update the **Status** column after each test.
 | B01 | Try LLVM/Clang via `CC=clang CXX=clang++` for the Cython build (vs. system gcc) | low | none | unexplored |
 | P01 | Profile-guided optimization (PGO): two-stage build, train on benchmark, recompile with `-fprofile-use` | high | complex; only tractable if base build pipeline cooperates | unexplored |
 | F01 | Find and eliminate Python attribute access (`self.x`) that should be local in the per-tick loops | medium | none | INVALIDATED iter 2 — Cython already compiles `self.X` to direct C struct field access in nogil context (verified by reading generated C); Python locals for ext types disallowed in nogil; no win possible here |
-| L01 | LCD per-pixel inner-loop invariant hoisting (palette base, scroll regs, sprite-flag tests) | medium-high | dmg_acid2 sensitive | TRIED iter 2 ATTEMPTED but METRIC CONTAMINATED by 4-way parallel build contention (agent's local baseline 589ms vs reference 395.77); same-session A/B suggested ~6-8% improvement; **re-run in isolation iter 3** |
+| L01 | LCD per-pixel inner-loop invariant hoisting (palette base, scroll regs, sprite-flag tests) | medium-high | dmg_acid2 sensitive | INVALIDATED iter 3 — re-ran in isolation with clean baseline_check 395.69ms; L01 result 430.78ms (+8.85% regression). Scalar-only hoists (after dropping invalid Python-object hoists in nogil) added register pressure with no benefit; Cython already does direct C struct field access on typed members. Iter 2's apparent win was contention noise. |
 | F02 | Replace any `dict` lookups in hot paths with C arrays | low-medium | none | unexplored |
 
 ## Tried (chronological)
