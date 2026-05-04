@@ -104,5 +104,37 @@ Module breakdown: opcodes 33.6%, mb 27.0%, lcd 17.9%, sound 8.7%, cpu 5.0%, time
 
 ---
 
+## Iter 05 — 2026-05-04T12:05Z 🏆 FIRST WIN
 
+**Best so far:** 353.84 ms (commit 703b8f7) — **10.6% improvement over baseline 395.77 ms**
+**Hypothesis tested:** MB01 (memory-bus page dispatch table, data-driven from iter 4 profile)
+**Agents:** 1
+
+### Results
+- **MB01**: agent reported 346.92 ms in worktree (12.3% improvement); verified 353.84 ms after cherry-pick to autoresearch/speed (10.6%). Difference is normal session-to-session noise. Both well above the 2% noise floor.
+- Build + correctness gate clean (18 passed, 17 skipped, 1 xfailed, 1 xpassed).
+- Diff: pyboy/core/mb.py +44/-26 and pyboy/core/mb.pxd +2 lines (`@cython.locals(page=cython.int)` declarations on getitem/setitem).
+- Implementation: Shape A (`cdef int page = i >> 12; if page == 0x0: ... elif page == 0x1: ...`). Cython emitted dense `switch (__pyx_v_page)` constructs in mb.c, which clang turns into jump tables on Apple Silicon — confirmed by agent's grep of generated C.
+
+### Per-ROM (verified merge-tree run)
+| ROM | baseline ms | new ms | Δ |
+|---|---|---|---|
+| default_rom | 76.42 | ~73 | -4% |
+| blargg_cpu_instrs | 112.97 | ~97 | **-14%** |
+| blargg_instr_timing | 67.09 | ~57 | -15% |
+| blargg_06_ld_r_r | 94.82 | ~82 | -13% |
+| dmg_acid2 | 47.51 | ~44 | -7% |
+
+cpu_instrs/instr_timing/06-ld_r_r got the biggest wins — these ROMs exercise the most memory accesses, exactly where the dispatch table helps.
+
+**Winner:** MB01 ✅
+**Action:** Cherry-picked via `git format-patch | git am`; commit 703b8f7. state.json best_ms=353.84, best_commit=703b8f7. ideas.md updated.
+
+### Notes
+1. **The data-driven approach worked.** After 3 iterations of guessing produced 0 wins, one profile-informed iteration produced a 10.6% improvement. Future iterations must continue mining the iter 4 profile (next targets: O01b, MB02, L01b — these together account for >25% of leaf time).
+2. The MBC bank-switching invariant was preserved — agent kept `cpu.bail = True` on writes to pages 0x0-0x7. CGB wram bank logic in page 0xD intact. VRAM tile invalidation in pages 0x8/0x9 intact.
+3. Nothing was broken: dmg_acid2 (sensitive to PPU correctness) still passes its scanline test; blargg cpu_instrs (full opcode coverage) still passes.
+4. **Iter 6 plan: O01b** (replace 512-way `if/elif` in `opcodes.execute_opcode` with a C function-pointer table). 10.9% leaf time + 49% inclusive — second-biggest target after MB01.
+
+---
 
