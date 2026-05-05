@@ -220,3 +220,9 @@ Load 45.88 (1-min). Same 5 `./pokered_test_battle` processes still running. No-o
 
 ---
 
+## Iter 10 — 2026-05-05T02:53Z — SKIPPED (still saturated)
+
+Load 30.26 (1-min). pokered_test_battle procs from another Claude session (pokemonred-native at /private/tmp/claude-501/...) still running and spawning. No-op skip.
+
+---
+
