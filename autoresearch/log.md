@@ -164,3 +164,40 @@ cpu_instrs/instr_timing/06-ld_r_r got the biggest wins — these ROMs exercise t
 
 ---
 
+## 24h Checkpoint — 2026-05-05T01:14Z
+
+After 24.78 wall-clock hours, with a ~13h idle gap because the session-bound cron stopped while the Claude session was closed. **The loop ran ~12 active hours** (iters 1-6 spanning 2026-05-04T00:35Z → 2026-05-04T12:38Z), then sat idle for ~13h until the user reopened the session.
+
+Headline at checkpoint: best **353.84 ms** (10.6% over baseline 395.77 ms), MB01 the only accepted winner.
+
+User chose to extend the budget by another 12 hours (`budget_hours` 24 → 36). Iter 7 follows. **Caveat**: cron is still session-bound (Claude Code's `durable: true` flag is not honored in this build). If the session closes again, the loop pauses. Keep this Claude session running.
+
+---
+
+## Iter 07 — 2026-05-05T01:18Z — O01b INVALIDATED on retry
+
+**Best so far:** 353.84 ms (commit 703b8f7) — unchanged
+**Hypothesis tested:** O01b clean re-test (re-applied `autoresearch/o01b_pending.patch` saved in iter 6)
+**Agents:** 0 (in-line by orchestrator — patch already existed; no new code work needed)
+
+### Results
+- Apply patch + build + correctness gate: all PASS.
+- System load was elevated throughout (1-min load avg 7-65 across the iteration; load spiked to 64 during build, settled to ~50 during bench).
+- Bench with O01b on this load level: **455.66 ms** vs current best 353.84 ms — far worse, but driven by contention not the patch.
+- Combined with iter 6's data:
+  - iter 6 baseline (load 17-29): 421.62 ms
+  - iter 6 with patch run 1: 402.06 ms (-4.6%)
+  - iter 6 with patch run 2: 427.42 ms (+1.4%)
+  - iter 7 with patch: 455.66 ms
+- Two attempts under load have failed to demonstrate a clean ≥2% win. Round-to-round variance is too high to rescue the signal.
+
+**Winner:** none — **O01b INVALIDATED**
+**Action:** Reverted patch (`git reset --hard HEAD~1`). Marked O01b INVALIDATED in ideas.md. The patch file `autoresearch/o01b_pending.patch` remains saved for the user to manually retest on a quiet machine if they want to verify on clean conditions.
+
+### Notes
+1. The O01b implementation is sound (builds clean, passes correctness, all 512 opcodes routed via Cython function-pointer table). It just doesn't show enough win above the noise floor on contended systems.
+2. **The user's machine has been under heavy non-PyBoy CPU load throughout the day** (load avg 7-65 from background processes — the iter 4 agent noted ~6 unrelated CPU-bound processes including pokered_test_battle and other claude python procs). This is the dominant signal source. Future iterations should aggressively check `uptime` before benchmarking.
+3. **Iter 8 plan**: defer to whichever hypothesis the next cron firing picks. Recommend L01b (LCD.tick refactor, 11.8% leaf — biggest unexplored target). Or G01 (GIL fast-path, 4.5%, lower risk and might be visible above noise because the GIL acquire is a measurable kernel call).
+
+---
+
