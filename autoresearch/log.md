@@ -201,3 +201,16 @@ User chose to extend the budget by another 12 hours (`budget_hours` 24 → 36). 
 
 ---
 
+## Iter 08 — 2026-05-05T01:54Z — SKIPPED (host saturated)
+
+**Best so far:** 353.84 ms (commit 703b8f7) — unchanged
+**Hypothesis tested:** none
+
+### Skip reason
+- 1-min load average **32.04** (well above the load > 8 abort threshold). 5 instances of `./pokered_test_battle` each consuming ~95% CPU saturating the box. Any benchmark run during this window would be pure contention noise.
+- No agent dispatched, no source touched. Pure orchestrator no-op recording the skip.
+
+**Action:** bumped iterations counter to 8 and last_iter_at, committed, pushed. Cron continues firing every 30 min; future iterations will check `uptime` and skip again if the saturating processes are still running.
+
+---
+
