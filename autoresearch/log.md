@@ -214,3 +214,9 @@ User chose to extend the budget by another 12 hours (`budget_hours` 24 → 36). 
 
 ---
 
+## Iter 09 — 2026-05-05T02:53Z — SKIPPED (host still saturated)
+
+Load 45.88 (1-min). Same 5 `./pokered_test_battle` processes still running. No-op skip.
+
+---
+
